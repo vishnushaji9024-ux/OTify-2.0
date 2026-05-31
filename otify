@@ -1,0 +1,2685 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>OTify - Overtime Recorder</title>
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <!-- Lucide Icons CDN -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <!-- SheetJS CDN for Excel Export -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+  
+  <style>
+    /* ==========================================
+       STYLE MODULE
+       ========================================== */
+    :root {
+      --bg-primary: #0b0f19;
+      --bg-secondary: #161e2e;
+      --bg-card: rgba(22, 30, 46, 0.7);
+      --border-color: rgba(255, 255, 255, 0.08);
+      --border-glow: rgba(99, 102, 241, 0.2);
+      
+      --text-primary: #f3f4f6;
+      --text-secondary: #9ca3af;
+      --text-muted: #6b7280;
+      
+      --primary: #6366f1;
+      --primary-hover: #4f46e5;
+      --primary-glow: rgba(99, 102, 241, 0.4);
+      
+      --accent-purple: #a855f7;
+      
+      --success: #10b981;
+      --success-glow: rgba(16, 185, 129, 0.2);
+      --warning: #f59e0b;
+      --warning-glow: rgba(245, 158, 11, 0.2);
+      --danger: #ef4444;
+      --danger-glow: rgba(239, 68, 68, 0.2);
+      
+      --font-heading: 'Outfit', sans-serif;
+      --font-body: 'Inter', sans-serif;
+      
+      --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+      --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+      --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.3), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+      --shadow-glow: 0 0 20px rgba(99, 102, 241, 0.15);
+      
+      --radius-sm: 8px;
+      --radius-md: 12px;
+      --radius-lg: 16px;
+      --radius-full: 9999px;
+      
+      --transition-fast: 0.15s ease;
+      --transition-normal: 0.25s ease;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      background-color: var(--bg-primary);
+      color: var(--text-primary);
+      font-family: var(--font-body);
+      line-height: 1.5;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow-x: hidden;
+    }
+
+    /* Scrollbar styling */
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: var(--bg-primary);
+    }
+    ::-webkit-scrollbar-thumb {
+      background: var(--border-color);
+      border-radius: var(--radius-full);
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: var(--text-muted);
+    }
+
+    /* Containers */
+    .app-container {
+      width: 100%;
+      max-width: 480px; /* Mobile focused max width */
+      margin: 0 auto;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      background-color: #0b0f19;
+      position: relative;
+      box-shadow: 0 0 40px rgba(0, 0, 0, 0.6);
+    }
+
+    @media (min-width: 768px) {
+      .app-container {
+        max-width: 600px; /* Sized comfortably on desktop */
+      }
+    }
+
+    /* Glassmorphism Panel */
+    .glass-panel {
+      background: var(--bg-card);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-lg);
+      padding: 24px;
+      box-shadow: var(--shadow-lg);
+      transition: border-color var(--transition-normal), box-shadow var(--transition-normal);
+    }
+
+    .glass-panel:hover {
+      border-color: rgba(99, 102, 241, 0.25);
+      box-shadow: var(--shadow-glow), var(--shadow-lg);
+    }
+
+    /* Headers & Typography */
+    h1, h2, h3, h4, h5, h6 {
+      font-family: var(--font-heading);
+      font-weight: 600;
+      letter-spacing: -0.025em;
+      color: var(--text-primary);
+    }
+
+    h1 {
+      font-size: 28px;
+      background: linear-gradient(135deg, #fff 0%, #a855f7 50%, #6366f1 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    h2 {
+      font-size: 20px;
+    }
+
+    p {
+      color: var(--text-secondary);
+      font-size: 14px;
+    }
+
+    /* Form Elements */
+    .form-group {
+      margin-bottom: 20px;
+    }
+
+    .form-group.row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    label {
+      display: block;
+      font-size: 12px;
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-secondary);
+      margin-bottom: 6px;
+    }
+
+    input[type="text"],
+    input[type="password"],
+    input[type="email"],
+    input[type="number"],
+    input[type="date"],
+    input[type="time"],
+    select,
+    textarea {
+      width: 100%;
+      background-color: rgba(17, 24, 39, 0.8);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-sm);
+      color: var(--text-primary);
+      padding: 12px 16px;
+      font-size: 14px;
+      font-family: var(--font-body);
+      transition: all var(--transition-fast);
+      outline: none;
+    }
+
+    input:focus,
+    select:focus,
+    textarea:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px var(--border-glow);
+      background-color: rgba(17, 24, 39, 0.95);
+    }
+
+    /* Custom Checkbox styles */
+    .checkbox-container {
+      display: flex;
+      align-items: center;
+      position: relative;
+      padding-left: 30px;
+      margin-bottom: 12px;
+      cursor: pointer;
+      font-size: 14px;
+      user-select: none;
+      color: var(--text-primary);
+    }
+
+    .checkbox-container input {
+      position: absolute;
+      opacity: 0;
+      cursor: pointer;
+      height: 0;
+      width: 0;
+    }
+
+    .checkmark {
+      position: absolute;
+      top: 1px;
+      left: 0;
+      height: 20px;
+      width: 20px;
+      background-color: rgba(17, 24, 39, 0.8);
+      border: 1px solid var(--border-color);
+      border-radius: 4px;
+      transition: all var(--transition-fast);
+    }
+
+    .checkbox-container:hover input ~ .checkmark {
+      border-color: var(--primary);
+    }
+
+    .checkbox-container input:checked ~ .checkmark {
+      background-color: var(--primary);
+      border-color: var(--primary);
+      box-shadow: 0 0 8px rgba(99, 102, 241, 0.5);
+    }
+
+    .checkmark:after {
+      content: "";
+      position: absolute;
+      display: none;
+    }
+
+    .checkbox-container input:checked ~ .checkmark:after {
+      display: block;
+    }
+
+    .checkbox-container .checkmark:after {
+      left: 6px;
+      top: 2px;
+      width: 5px;
+      height: 10px;
+      border: solid white;
+      border-width: 0 2px 2px 0;
+      transform: rotate(45deg);
+    }
+
+    /* Activity Grid */
+    .activity-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-top: 8px;
+    }
+
+    .activity-card {
+      background: rgba(17, 24, 39, 0.4);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-sm);
+      padding: 10px;
+      transition: all var(--transition-fast);
+    }
+
+    .activity-card:hover {
+      background: rgba(17, 24, 39, 0.6);
+      border-color: rgba(99, 102, 241, 0.2);
+    }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 12px 20px;
+      font-size: 14px;
+      font-weight: 600;
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      transition: all var(--transition-fast);
+      border: none;
+      font-family: var(--font-body);
+      text-decoration: none;
+    }
+
+    .btn-primary {
+      background-color: var(--primary);
+      color: #fff;
+      box-shadow: 0 4px 10px rgba(99, 102, 241, 0.25);
+    }
+
+    .btn-primary:hover {
+      background-color: var(--primary-hover);
+      box-shadow: 0 6px 15px rgba(99, 102, 241, 0.4);
+      transform: translateY(-1px);
+    }
+
+    .btn-primary:active {
+      transform: translateY(0);
+    }
+
+    .btn-secondary {
+      background-color: rgba(255, 255, 255, 0.08);
+      color: var(--text-primary);
+      border: 1px solid var(--border-color);
+    }
+
+    .btn-secondary:hover {
+      background-color: rgba(255, 255, 255, 0.12);
+      border-color: rgba(255, 255, 255, 0.2);
+    }
+
+    .btn-danger {
+      background-color: var(--danger);
+      color: #fff;
+      box-shadow: 0 4px 10px rgba(239, 68, 68, 0.25);
+    }
+
+    .btn-danger:hover {
+      background-color: #dc2626;
+    }
+
+    .btn-success {
+      background-color: var(--success);
+      color: #fff;
+      box-shadow: 0 4px 10px rgba(16, 185, 129, 0.25);
+    }
+
+    .btn-success:hover {
+      background-color: #059669;
+    }
+
+    .btn-whatsapp {
+      background-color: #25d366;
+      color: #fff;
+      box-shadow: 0 4px 10px rgba(37, 211, 102, 0.25);
+    }
+
+    .btn-whatsapp:hover {
+      background-color: #20ba5a;
+      transform: translateY(-1px);
+    }
+
+    .btn-icon {
+      width: 36px;
+      height: 36px;
+      padding: 0;
+      border-radius: var(--radius-full);
+    }
+
+    /* Nav & Tabs */
+    .top-nav {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--border-color);
+      background-color: rgba(11, 15, 25, 0.9);
+      backdrop-filter: blur(10px);
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .brand-icon {
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
+      background: linear-gradient(135deg, var(--primary) 0%, var(--accent-purple) 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 0 10px var(--primary-glow);
+    }
+
+    .brand-icon span {
+      font-family: var(--font-heading);
+      font-weight: 700;
+      color: #fff;
+      font-size: 16px;
+    }
+
+    .brand-title {
+      font-size: 20px;
+      font-weight: 700;
+      font-family: var(--font-heading);
+      letter-spacing: -0.5px;
+    }
+
+    .user-status {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 12px;
+    }
+
+    .user-badge {
+      background-color: rgba(99, 102, 241, 0.15);
+      color: var(--primary);
+      border: 1px solid rgba(99, 102, 241, 0.3);
+      padding: 2px 8px;
+      border-radius: var(--radius-full);
+      font-weight: 600;
+      font-size: 11px;
+    }
+
+    .admin-badge {
+      background-color: rgba(168, 85, 247, 0.15);
+      color: var(--accent-purple);
+      border: 1px solid rgba(168, 85, 247, 0.3);
+      padding: 2px 8px;
+      border-radius: var(--radius-full);
+      font-weight: 600;
+      font-size: 11px;
+    }
+
+    /* Nav Menu / Footer Nav for Mobile */
+    .bottom-nav {
+      display: flex;
+      justify-content: space-around;
+      border-top: 1px solid var(--border-color);
+      background-color: rgba(22, 30, 46, 0.95);
+      backdrop-filter: blur(10px);
+      position: sticky;
+      bottom: 0;
+      z-index: 100;
+      padding: 8px 0;
+    }
+
+    .nav-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      background: none;
+      border: none;
+      color: var(--text-secondary);
+      font-family: var(--font-body);
+      font-size: 10px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all var(--transition-fast);
+      padding: 6px 12px;
+      border-radius: var(--radius-sm);
+    }
+
+    .nav-item:hover {
+      color: var(--text-primary);
+    }
+
+    .nav-item.active {
+      color: var(--primary);
+      text-shadow: 0 0 10px rgba(99, 102, 241, 0.2);
+    }
+
+    .nav-item svg {
+      width: 20px;
+      height: 20px;
+    }
+
+    /* Layout views */
+    .view {
+      display: none;
+      flex-direction: column;
+      padding: 20px;
+      gap: 20px;
+      flex: 1;
+    }
+
+    .view.active {
+      display: flex;
+    }
+
+    /* Dashboard Cards and Elements */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    .stat-card {
+      background: rgba(255, 255, 255, 0.02);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-md);
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      transition: border-color var(--transition-fast);
+    }
+
+    .stat-card:hover {
+      border-color: rgba(255, 255, 255, 0.15);
+    }
+
+    .stat-label {
+      font-size: 11px;
+      font-weight: 500;
+      text-transform: uppercase;
+      color: var(--text-secondary);
+      letter-spacing: 0.05em;
+    }
+
+    .stat-value {
+      font-size: 24px;
+      font-weight: 700;
+      color: var(--text-primary);
+      font-family: var(--font-heading);
+    }
+
+    .stat-sub {
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    /* Log Cards / Records */
+    .record-card {
+      background: rgba(255, 255, 255, 0.02);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-md);
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      position: relative;
+      transition: all var(--transition-fast);
+    }
+
+    .record-card:hover {
+      border-color: rgba(99, 102, 241, 0.3);
+      background: rgba(255, 255, 255, 0.04);
+    }
+
+    .record-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+    }
+
+    .record-project {
+      font-weight: 600;
+      font-size: 15px;
+      color: var(--text-primary);
+    }
+
+    .record-plot {
+      font-size: 11px;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      padding: 2px 6px;
+      border-radius: 4px;
+      color: var(--text-secondary);
+    }
+
+    .record-date {
+      font-size: 12px;
+      color: var(--text-secondary);
+    }
+
+    .record-time {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .record-ot {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--warning);
+      background-color: var(--warning-glow);
+      padding: 2px 8px;
+      border-radius: var(--radius-full);
+    }
+
+    .record-activity-badges {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+    }
+
+    .activity-badge {
+      font-size: 11px;
+      background-color: rgba(99, 102, 241, 0.1);
+      color: #a5b4fc;
+      border: 1px solid rgba(99, 102, 241, 0.2);
+      padding: 2px 6px;
+      border-radius: 4px;
+    }
+
+    .record-comments {
+      font-size: 12px;
+      color: var(--text-secondary);
+      border-left: 2px solid var(--border-color);
+      padding-left: 8px;
+      margin-top: 4px;
+    }
+
+    /* Modals & Dialogs */
+    .modal-overlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background-color: rgba(0, 0, 0, 0.8);
+      backdrop-filter: blur(8px);
+      z-index: 1000;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    .modal-overlay.active {
+      display: flex;
+    }
+
+    .modal-content {
+      background-color: var(--bg-secondary);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-lg);
+      width: 100%;
+      max-width: 440px;
+      max-height: 85vh;
+      overflow-y: auto;
+      box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.5), 0 10px 10px -5px rgba(0, 0, 0, 0.4);
+      animation: modalSlideUp 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    @keyframes modalSlideUp {
+      from {
+        transform: translateY(20px);
+        opacity: 0;
+      }
+      to {
+        transform: translateY(0);
+        opacity: 1;
+      }
+    }
+
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--border-color);
+    }
+
+    .modal-body {
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .modal-footer {
+      padding: 16px 20px;
+      border-top: 1px solid var(--border-color);
+      display: flex;
+      justify-content: flex-end;
+      gap: 12px;
+      background-color: rgba(17, 24, 39, 0.3);
+    }
+
+    /* Status Selectors / Toggle Buttons */
+    .toggle-group {
+      display: flex;
+      background-color: rgba(17, 24, 39, 0.6);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-sm);
+      padding: 2px;
+    }
+
+    .toggle-btn {
+      flex: 1;
+      padding: 8px 12px;
+      font-size: 13px;
+      font-weight: 500;
+      background: none;
+      border: none;
+      color: var(--text-secondary);
+      cursor: pointer;
+      transition: all var(--transition-fast);
+      border-radius: 6px;
+      font-family: var(--font-body);
+    }
+
+    .toggle-btn.active {
+      background-color: var(--primary);
+      color: #fff;
+      box-shadow: var(--shadow-sm);
+    }
+
+    /* Overtime calculation details in form */
+    .calc-preview {
+      background: rgba(99, 102, 241, 0.05);
+      border: 1px solid rgba(99, 102, 241, 0.2);
+      border-radius: var(--radius-sm);
+      padding: 12px;
+      font-size: 13px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .calc-row {
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .calc-row.total {
+      font-weight: 700;
+      border-top: 1px solid rgba(99, 102, 241, 0.3);
+      padding-top: 4px;
+      margin-top: 4px;
+      color: var(--warning);
+    }
+
+    /* Table Style */
+    .table-container {
+      width: 100%;
+      overflow-x: auto;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border-color);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+      font-size: 13px;
+    }
+
+    th {
+      background-color: rgba(17, 24, 39, 0.8);
+      padding: 12px 16px;
+      font-weight: 600;
+      text-transform: uppercase;
+      font-size: 11px;
+      color: var(--text-secondary);
+      letter-spacing: 0.05em;
+      border-bottom: 1px solid var(--border-color);
+    }
+
+    td {
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--border-color);
+      color: var(--text-primary);
+    }
+
+    tr:last-child td {
+      border-bottom: none;
+    }
+
+    tr:hover td {
+      background-color: rgba(255, 255, 255, 0.01);
+    }
+
+    /* Selectable Payment status tag in tables */
+    .status-select {
+      padding: 4px 8px;
+      font-size: 12px;
+      border-radius: 4px;
+      border: 1px solid var(--border-color);
+      background-color: rgba(17, 24, 39, 0.8);
+      color: var(--text-primary);
+      width: auto;
+      cursor: pointer;
+    }
+
+    .status-badge {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: var(--radius-full);
+      display: inline-block;
+    }
+
+    .status-received {
+      background-color: var(--success-glow);
+      color: var(--success);
+      border: 1px solid rgba(16, 185, 129, 0.3);
+    }
+
+    .status-pending {
+      background-color: var(--warning-glow);
+      color: var(--warning);
+      border: 1px solid rgba(245, 158, 11, 0.3);
+    }
+
+    /* Hidden conditional fields */
+    .conditional-fields {
+      display: none;
+      background: rgba(255, 255, 255, 0.01);
+      border: 1px dashed var(--border-color);
+      border-radius: var(--radius-sm);
+      padding: 14px;
+      margin-top: 10px;
+      animation: slideDown 0.2s ease-out;
+    }
+
+    .conditional-fields.active {
+      display: grid;
+      gap: 10px;
+    }
+
+    @keyframes slideDown {
+      from {
+        opacity: 0;
+        transform: translateY(-8px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    /* Admin lists */
+    .list-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: rgba(255, 255, 255, 0.02);
+      border: 1px solid var(--border-color);
+      padding: 12px 16px;
+      border-radius: var(--radius-sm);
+      margin-bottom: 8px;
+    }
+
+    .list-item-title {
+      font-weight: 600;
+      font-size: 14px;
+    }
+
+    .list-item-sub {
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    /* Floating Action Button (FAB) */
+    .fab {
+      position: fixed;
+      bottom: 80px;
+      right: 20px;
+      width: 56px;
+      height: 56px;
+      border-radius: var(--radius-full);
+      background: linear-gradient(135deg, var(--primary) 0%, var(--accent-purple) 100%);
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 6px 20px rgba(99, 102, 241, 0.4);
+      border: none;
+      cursor: pointer;
+      z-index: 99;
+      transition: all var(--transition-fast);
+    }
+
+    .fab:hover {
+      transform: translateY(-2px) rotate(90deg);
+      box-shadow: 0 8px 25px rgba(99, 102, 241, 0.6);
+    }
+
+    /* Alert Notification box */
+    .notification-toast {
+      position: fixed;
+      top: 80px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-20px);
+      background: rgba(22, 30, 46, 0.95);
+      border: 1px solid var(--primary);
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5), 0 0 15px var(--primary-glow);
+      padding: 12px 24px;
+      border-radius: var(--radius-full);
+      color: var(--text-primary);
+      font-size: 13px;
+      font-weight: 500;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      z-index: 1100;
+      opacity: 0;
+      transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+      pointer-events: none;
+    }
+
+    .notification-toast.active {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    .notification-toast.error {
+      border-color: var(--danger);
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5), 0 0 15px var(--danger-glow);
+    }
+
+    .notification-toast.success {
+      border-color: var(--success);
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5), 0 0 15px var(--success-glow);
+    }
+
+    /* Empty State */
+    .empty-state {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 40px 20px;
+      text-align: center;
+      color: var(--text-muted);
+      gap: 12px;
+    }
+
+    .empty-state svg {
+      width: 48px;
+      height: 48px;
+      color: var(--border-color);
+    }
+  </style>
+</head>
+<body>
+
+  <div class="app-container">
+    
+    <!-- Top Toast Notification Box -->
+    <div id="toast" class="notification-toast">
+      <i data-lucide="info" id="toast-icon"></i>
+      <span id="toast-message">Notification message</span>
+    </div>
+
+    <!-- Login View -->
+    <div id="view-login" class="view active" style="justify-content: center; gap: 30px;">
+      <div style="text-align: center;">
+        <div class="brand-icon" style="width: 64px; height: 64px; border-radius: 16px; margin: 0 auto 16px; font-size: 32px;">
+          <span>OT</span>
+        </div>
+        <h1 style="font-size: 36px; margin-bottom: 8px;">OTify</h1>
+        <p>Record & track engineering overtime effortlessly</p>
+      </div>
+
+      <div class="glass-panel" style="display: flex; flex-direction: column; gap: 16px;">
+        <h2 style="text-align: center; margin-bottom: 8px;">Sign In</h2>
+        
+        <form id="login-form">
+          <div class="form-group">
+            <label for="login-username">Username</label>
+            <input type="text" id="login-username" placeholder="Enter username" required autocomplete="username">
+          </div>
+          
+          <div class="form-group" style="margin-bottom: 24px;">
+            <label for="login-password">Password</label>
+            <input type="password" id="login-password" placeholder="Enter password" required autocomplete="current-password">
+          </div>
+          
+          <button type="submit" class="btn btn-primary" style="width: 100%;">
+            <i data-lucide="log-in"></i> Sign In
+          </button>
+        </form>
+
+        <div style="text-align: center; margin-top: 16px; border-top: 1px solid var(--border-color); padding-top: 12px;">
+          <a href="#" style="font-size: 12px; color: var(--primary); text-decoration: none; font-weight: 500;" onclick="showToast('Please contact your IT administrator for account credentials.', 'info')">
+            Forgot Password? or Need Access?
+          </a>
+        </div>
+      </div>
+    </div>
+
+    <!-- MAIN APP STRUCTURE (Visible only when logged in) -->
+    <div id="app-workspace" style="display: none; flex-direction: column; flex: 1;">
+      
+      <!-- Sticky Top Navbar -->
+      <header class="top-nav">
+        <div class="brand">
+          <div class="brand-icon">
+            <span>OT</span>
+          </div>
+          <span class="brand-title">OTify</span>
+        </div>
+        
+        <div class="user-status">
+          <div style="text-align: right;">
+            <div style="font-weight: 600;" id="user-display-name">Engineer Name</div>
+            <span id="user-role-badge" class="user-badge">Engineer</span>
+          </div>
+          <button id="btn-logout" class="btn btn-secondary btn-icon" title="Sign Out">
+            <i data-lucide="log-out" style="width: 16px; height: 16px;"></i>
+          </button>
+        </div>
+      </header>
+
+      <!-- VIEW: Engineer Dashboard -->
+      <main id="view-eng-dashboard" class="view">
+        <div class="stats-grid">
+          <div class="stat-card">
+            <span class="stat-label">OT This Month</span>
+            <span class="stat-value" id="eng-total-ot-hours">0.0 hrs</span>
+            <span class="stat-sub" id="eng-ot-month-label">May 2026</span>
+          </div>
+          <div class="stat-card" style="border-color: rgba(99, 102, 241, 0.15);">
+            <span class="stat-label">Hourly Rate</span>
+            <span class="stat-value" id="eng-hourly-rate-display">$0.00</span>
+            <span class="stat-sub">Set by Admin</span>
+          </div>
+        </div>
+
+        <div class="glass-panel" style="padding: 16px;">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
+            <h2>Recent OT Records</h2>
+            <button class="btn btn-primary" onclick="showView('eng-log-ot')" style="padding: 6px 12px; font-size: 12px;">
+              <i data-lucide="plus" style="width: 14px; height: 14px;"></i> Log OT
+            </button>
+          </div>
+          
+          <div id="eng-records-list" style="display: flex; flex-direction: column; gap: 12px;">
+            <!-- Overtime items will be injected here -->
+          </div>
+        </div>
+      </main>
+
+      <!-- VIEW: Engineer Record Overtime Form -->
+      <main id="view-eng-log-ot" class="view">
+        <div class="glass-panel">
+          <div style="display: flex; align-items: center; gap: 12px; margin-bottom: 20px;">
+            <button class="btn btn-secondary btn-icon" onclick="showView('eng-dashboard')" style="width: 32px; height: 32px;">
+              <i data-lucide="arrow-left" style="width: 16px; height: 16px;"></i>
+            </button>
+            <h2>Log Overtime Work</h2>
+          </div>
+
+          <form id="ot-log-form">
+            <div class="form-group">
+              <label for="ot-project">Project</label>
+              <select id="ot-project" required>
+                <!-- Injected via Javascript -->
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label for="ot-plot">Plot Number</label>
+              <input type="text" id="ot-plot" readonly style="background-color: rgba(255, 255, 255, 0.03); color: var(--text-secondary);">
+            </div>
+
+            <div class="form-group row">
+              <div>
+                <label for="ot-start-date">Start Date & Time</label>
+                <input type="datetime-local" id="ot-start-date" required>
+              </div>
+              <div>
+                <label for="ot-end-date">End Date & Time</label>
+                <input type="datetime-local" id="ot-end-date" required>
+              </div>
+            </div>
+
+            <div class="form-group row" style="margin-bottom: 15px;">
+              <div>
+                <label class="checkbox-container" style="margin-bottom: 0; font-size: 11px; font-weight: 600;">Start Day Holiday
+                  <input type="checkbox" id="ot-holiday-start">
+                  <span class="checkmark"></span>
+                </label>
+              </div>
+              <div>
+                <label class="checkbox-container" style="margin-bottom: 0; font-size: 11px; font-weight: 600;">End Day Holiday
+                  <input type="checkbox" id="ot-holiday-end">
+                  <span class="checkmark"></span>
+                </label>
+              </div>
+            </div>
+
+            <!-- Overtime calculations preview box -->
+            <div class="form-group">
+              <div id="ot-calc-preview" class="calc-preview">
+                <div class="calc-row">
+                  <span>Total Time Range:</span>
+                  <span id="preview-total-time">0.00 hrs</span>
+                </div>
+                <div class="calc-row">
+                  <span>Standard Hours worked:</span>
+                  <span id="preview-std-time">0.00 hrs</span>
+                </div>
+                <div class="calc-row total">
+                  <span>Overtime calculated:</span>
+                  <span id="preview-ot-time">0.00 hrs</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label>Activities & Tasks</label>
+              <div class="activity-grid">
+                <div class="activity-card">
+                  <label class="checkbox-container">Slab
+                    <input type="checkbox" id="act-slab" value="Slab">
+                    <span class="checkmark"></span>
+                  </label>
+                </div>
+                <div class="activity-card">
+                  <label class="checkbox-container">Piles
+                    <input type="checkbox" id="act-piles" value="Piles">
+                    <span class="checkmark"></span>
+                  </label>
+                </div>
+                <div class="activity-card">
+                  <label class="checkbox-container">Excavation
+                    <input type="checkbox" id="act-excavation" value="Excavation">
+                    <span class="checkmark"></span>
+                  </label>
+                </div>
+                <div class="activity-card">
+                  <label class="checkbox-container">Concreting
+                    <input type="checkbox" id="act-concreting" value="Concreting">
+                    <span class="checkmark"></span>
+                  </label>
+                </div>
+              </div>
+            </div>
+
+            <!-- Conditional slab parameters -->
+            <div id="slab-details" class="conditional-fields">
+              <div class="form-group" style="margin-bottom: 0;">
+                <label for="slab-level">Slab Level</label>
+                <input type="text" id="slab-level" placeholder="e.g. Level 3, Roof">
+              </div>
+              <div class="form-group" style="margin-bottom: 0;">
+                <label for="slab-pour">Pour Number</label>
+                <input type="text" id="slab-pour" placeholder="e.g. Pour 2A">
+              </div>
+            </div>
+
+            <!-- Conditional piles parameters -->
+            <div id="piles-details" class="conditional-fields">
+              <div class="form-group" style="margin-bottom: 0;">
+                <label for="piles-count">Number of Piles Worked</label>
+                <input type="number" id="piles-count" placeholder="e.g. 5" min="1">
+              </div>
+            </div>
+
+            <div class="form-group" style="margin-top: 15px;">
+              <label for="ot-comments">Extra Comments / Activity Details</label>
+              <textarea id="ot-comments" rows="3" placeholder="Provide extra detail about the activities performed..."></textarea>
+            </div>
+
+            <button type="submit" class="btn btn-primary" style="width: 100%; margin-top: 10px;">
+              <i data-lucide="check-circle"></i> Save Overtime Record
+            </button>
+          </form>
+        </div>
+      </main>
+
+      <!-- VIEW: Engineer Financials Dashboard -->
+      <main id="view-eng-financials" class="view">
+        <div class="glass-panel" style="padding: 16px; border-color: rgba(16, 185, 129, 0.2);">
+          <div style="text-align: center; padding: 12px 0;">
+            <div style="font-size: 12px; color: var(--text-secondary); text-transform: uppercase; font-weight: 500;">Pending Payment Receivable</div>
+            <div style="font-size: 36px; font-weight: 700; color: var(--success); font-family: var(--font-heading); margin: 4px 0;" id="eng-pending-amount">$0.00</div>
+            <div style="font-size: 11px; color: var(--text-muted);" id="eng-hourly-rate-sub">Hourly rate: $0.00 / hr</div>
+          </div>
+        </div>
+
+        <div class="glass-panel" style="padding: 16px;">
+          <h2 style="margin-bottom: 12px;">Monthly Payments Status</h2>
+          <p style="font-size: 12px; margin-bottom: 16px; color: var(--text-secondary);">
+            Mark status for each month as received or pending. This section is strictly private and visible only to you.
+          </p>
+
+          <div class="table-container">
+            <table>
+              <thead>
+                <tr>
+                  <th>Month</th>
+                  <th>OT Hours</th>
+                  <th>Receivable</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody id="eng-financials-table-body">
+                <!-- Data populated dynamically -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </main>
+
+      <!-- VIEW: Admin Dashboard (All Engineers Overview) -->
+      <main id="view-admin-dashboard" class="view">
+        <!-- Monthly filter -->
+        <div class="glass-panel" style="padding: 14px; display: flex; align-items: center; justify-content: space-between; gap: 10px;">
+          <div>
+            <label for="admin-filter-month" style="margin-bottom: 4px;">Select Month</label>
+            <input type="month" id="admin-filter-month" style="padding: 8px 12px; font-size: 13px;">
+          </div>
+          <div style="display: flex; gap: 8px; align-self: flex-end;">
+            <button class="btn btn-secondary" id="btn-export-excel" title="Download Excel" style="padding: 10px;">
+              <i data-lucide="download"></i> Excel
+            </button>
+            <button class="btn btn-primary" onclick="showView('admin-projects')" style="padding: 10px;">
+              <i data-lucide="folder-open"></i> Projects
+            </button>
+          </div>
+        </div>
+
+        <!-- Overtime overview stats card -->
+        <div class="stats-grid">
+          <div class="stat-card">
+            <span class="stat-label">Total Staff Hours</span>
+            <span class="stat-value" id="admin-total-hours">0.0 hrs</span>
+            <span class="stat-sub">Across all projects</span>
+          </div>
+          <div class="stat-card">
+            <span class="stat-label">Total Overtime Hours</span>
+            <span class="stat-value" id="admin-total-ot-hours" style="color: var(--warning);">0.0 hrs</span>
+            <span class="stat-sub">Calculated for this month</span>
+          </div>
+        </div>
+
+        <!-- Detailed Overtime List -->
+        <div class="glass-panel" style="padding: 16px;">
+          <h2 style="margin-bottom: 14px;">Logged Overtime Log</h2>
+          
+          <div id="admin-records-list" style="display: flex; flex-direction: column; gap: 12px;">
+            <!-- Overtime items across all staff -->
+          </div>
+        </div>
+      </main>
+
+      <!-- VIEW: Admin Projects & Contractors Management -->
+      <main id="view-admin-projects" class="view">
+        <div class="glass-panel">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
+            <h2>Project Registry</h2>
+            <button class="btn btn-primary" id="btn-add-project" style="padding: 6px 12px; font-size: 12px;">
+              <i data-lucide="plus" style="width: 14px; height: 14px;"></i> Add Project
+            </button>
+          </div>
+
+          <div id="admin-projects-list" style="display: flex; flex-direction: column; gap: 12px;">
+            <!-- List of projects with plot and assigned contractor info -->
+          </div>
+        </div>
+      </main>
+
+      <!-- VIEW: Admin Engineers & Rates Management -->
+      <main id="view-admin-engineers" class="view">
+        <div class="glass-panel">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
+            <h2>Engineer Directory</h2>
+            <button class="btn btn-primary" id="btn-add-engineer" style="padding: 6px 12px; font-size: 12px;">
+              <i data-lucide="user-plus" style="width: 14px; height: 14px;"></i> Add Engineer
+            </button>
+          </div>
+          <p style="font-size: 12px; color: var(--text-secondary); margin-bottom: 16px;">
+            Manage credentials and set hourly rates. Note: Calculated receivables and monthly financial balances are strictly private to engineers and not visible here.
+          </p>
+
+          <div id="admin-engineers-list" style="display: flex; flex-direction: column; gap: 12px;">
+            <!-- List of engineers, login name and rate setter -->
+          </div>
+        </div>
+      </main>
+
+      <!-- Sticky Bottom Navigation Bar -->
+      <nav class="bottom-nav">
+        <!-- ENGINEER TABS -->
+        <button id="tab-eng-dashboard" class="nav-item active eng-tab" onclick="showView('eng-dashboard')">
+          <i data-lucide="layout-dashboard"></i>
+          <span>Dashboard</span>
+        </button>
+        <button id="tab-eng-log" class="nav-item eng-tab" onclick="showView('eng-log-ot')">
+          <i data-lucide="clock-alert"></i>
+          <span>Log OT</span>
+        </button>
+        <button id="tab-eng-financials" class="nav-item eng-tab" onclick="showView('eng-financials')">
+          <i data-lucide="circle-dollar-sign"></i>
+          <span>My Earnings</span>
+        </button>
+
+        <!-- ADMIN TABS -->
+        <button id="tab-admin-dashboard" class="nav-item admin-tab" onclick="showView('admin-dashboard')" style="display: none;">
+          <i data-lucide="bar-chart-3"></i>
+          <span>Overview</span>
+        </button>
+        <button id="tab-admin-projects" class="nav-item admin-tab" onclick="showView('admin-projects')" style="display: none;">
+          <i data-lucide="files"></i>
+          <span>Projects</span>
+        </button>
+        <button id="tab-admin-engineers" class="nav-item admin-tab" onclick="showView('admin-engineers')" style="display: none;">
+          <i data-lucide="users"></i>
+          <span>Engineers</span>
+        </button>
+      </nav>
+
+    </div>
+
+  </div>
+
+  <!-- MODALS -->
+
+  <!-- Modal: Add Project -->
+  <div id="modal-add-project" class="modal-overlay">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2>Add New Project</h2>
+        <button class="btn btn-secondary btn-icon modal-close" style="width: 28px; height: 28px;">
+          <i data-lucide="x" style="width: 14px; height: 14px;"></i>
+        </button>
+      </div>
+      <form id="project-form">
+        <div class="modal-body">
+          <div class="form-group">
+            <label for="proj-name">Project Name</label>
+            <input type="text" id="proj-name" placeholder="e.g. Palm Jumeirah Towers" required>
+          </div>
+          <div class="form-group">
+            <label for="proj-plot">Plot Number</label>
+            <input type="text" id="proj-plot" placeholder="e.g. PJ-4021" required>
+          </div>
+          
+          <h3 style="font-size: 14px; border-bottom: 1px solid var(--border-color); padding-bottom: 6px; margin: 10px 0;">Assigned Contractor Engineers (Max 2)</h3>
+          
+          <div style="display: grid; gap: 12px; background: rgba(0, 0, 0, 0.2); padding: 12px; border-radius: var(--radius-sm);">
+            <div>
+              <label for="contractor-1-name" style="font-size: 10px; color: var(--text-muted);">Contractor Engineer 1 Name</label>
+              <input type="text" id="contractor-1-name" placeholder="e.g. Eng. Ahmed" required>
+            </div>
+            <div>
+              <label for="contractor-1-phone" style="font-size: 10px; color: var(--text-muted);">Contractor Engineer 1 WhatsApp Phone (with Country Code)</label>
+              <input type="text" id="contractor-1-phone" placeholder="e.g. 971501234567" required>
+            </div>
+          </div>
+
+          <div style="display: grid; gap: 12px; background: rgba(0, 0, 0, 0.2); padding: 12px; border-radius: var(--radius-sm);">
+            <div>
+              <label for="contractor-2-name" style="font-size: 10px; color: var(--text-muted);">Contractor Engineer 2 Name (Optional)</label>
+              <input type="text" id="contractor-2-name" placeholder="e.g. Eng. Vikram">
+            </div>
+            <div>
+              <label for="contractor-2-phone" style="font-size: 10px; color: var(--text-muted);">Contractor Engineer 2 WhatsApp Phone</label>
+              <input type="text" id="contractor-2-phone" placeholder="e.g. 971509876543">
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary modal-close">Cancel</button>
+          <button type="submit" class="btn btn-primary">Create Project</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Add Engineer -->
+  <div id="modal-add-engineer" class="modal-overlay">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2>Add New Staff Engineer</h2>
+        <button class="btn btn-secondary btn-icon modal-close" style="width: 28px; height: 28px;">
+          <i data-lucide="x" style="width: 14px; height: 14px;"></i>
+        </button>
+      </div>
+      <form id="engineer-form">
+        <div class="modal-body">
+          <div class="form-group">
+            <label for="eng-name">Full Name</label>
+            <input type="text" id="eng-name" placeholder="e.g. Mark Spencer" required>
+          </div>
+          <div class="form-group">
+            <label for="eng-username">Username (Login)</label>
+            <input type="text" id="eng-username" placeholder="e.g. mark_s" required>
+          </div>
+          <div class="form-group">
+            <label for="eng-password">Password</label>
+            <input type="password" id="eng-password" placeholder="Enter security password" required>
+          </div>
+          <div class="form-group">
+            <label for="eng-rate">Hourly Rate ($ / hour)</label>
+            <input type="number" id="eng-rate" placeholder="e.g. 45" min="0" step="0.5" required>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary modal-close">Cancel</button>
+          <button type="submit" class="btn btn-primary">Create Engineer</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Send WhatsApp Notification -->
+  <div id="modal-whatsapp" class="modal-overlay">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2>WhatsApp Overtime Notification</h2>
+        <button class="btn btn-secondary btn-icon modal-close" style="width: 28px; height: 28px;">
+          <i data-lucide="x" style="width: 14px; height: 14px;"></i>
+        </button>
+      </div>
+      <div class="modal-body">
+        <p style="font-size: 13px; color: var(--text-secondary);">
+          Select the Contractor Engineer to notify about today's overtime details:
+        </p>
+
+        <div class="form-group">
+          <label for="wa-contractor-select">Choose Contractor</label>
+          <select id="wa-contractor-select">
+            <!-- Populated dynamically -->
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label>Prefilled WhatsApp Message Preview</label>
+          <div id="wa-msg-preview" style="background: rgba(0, 0, 0, 0.4); border: 1px solid var(--border-color); border-radius: var(--radius-sm); padding: 12px; font-family: monospace; font-size: 11px; white-space: pre-wrap; color: #a5b4fc; max-height: 180px; overflow-y: auto;">
+            <!-- Prefilled dynamically -->
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary modal-close">Cancel</button>
+        <button type="button" id="btn-send-whatsapp-confirm" class="btn btn-whatsapp">
+          <i data-lucide="message-square"></i> Send to WhatsApp
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==========================================
+       JAVASCRIPT MODULE
+       ========================================== */ -->
+  <script>
+    // OTify Application Logic
+
+    // ==========================================
+    // 1. Data Store & Initialization
+    // ==========================================
+
+    const DEFAULT_PROJECTS = [
+      {
+        id: "p1",
+        name: "Marina Heights",
+        plotNumber: "MH-452",
+        contractors: [
+          { name: "Eng. Ahmed", phone: "971501234567" },
+          { name: "Eng. Vikram", phone: "971509876543" }
+        ]
+      },
+      {
+        id: "p2",
+        name: "Downtown Vista",
+        plotNumber: "DV-112",
+        contractors: [
+          { name: "Eng. John", phone: "971507777777" }
+        ]
+      },
+      {
+        id: "p3",
+        name: "Uptown Wharf",
+        plotNumber: "UW-008",
+        contractors: [
+          { name: "Eng. Sarah", phone: "971508888888" }
+        ]
+      }
+    ];
+
+    const DEFAULT_USERS = [
+      {
+        username: "admin",
+        password: "admin123",
+        name: "Administrator",
+        role: "admin"
+      },
+      {
+        username: "john_doe",
+        password: "john123",
+        name: "John Doe",
+        role: "engineer",
+        hourlyRate: 45.00
+      },
+      {
+        username: "sarah_s",
+        password: "sarah123",
+        name: "Sarah Smith",
+        role: "engineer",
+        hourlyRate: 52.50
+      }
+    ];
+
+    const DEFAULT_RECORDS = [
+      {
+        id: "r1",
+        username: "john_doe",
+        projectName: "Marina Heights",
+        plotNumber: "MH-452",
+        startDate: "2026-05-25T18:30",
+        endDate: "2026-05-25T21:30",
+        totalHours: 3.0,
+        stdHours: 0.0,
+        otHours: 3.0,
+        activities: ["Slab", "Concreting"],
+        slabLevel: "Level 3",
+        slabPour: "Pour 2A",
+        pilesCount: "",
+        comments: "Final inspection and concrete pouring supervision."
+      },
+      {
+        id: "r2",
+        username: "john_doe",
+        projectName: "Marina Heights",
+        plotNumber: "MH-452",
+        startDate: "2026-05-27T17:30",
+        endDate: "2026-05-27T20:30",
+        totalHours: 3.0,
+        stdHours: 1.0,
+        otHours: 2.0,
+        activities: ["Slab"],
+        slabLevel: "Level 3",
+        slabPour: "Pour 2B",
+        pilesCount: "",
+        comments: "Slab reinforcement verification checking."
+      },
+      {
+        id: "r3",
+        username: "sarah_s",
+        projectName: "Downtown Vista",
+        plotNumber: "DV-112",
+        startDate: "2026-05-26T08:00",
+        endDate: "2026-05-26T18:30",
+        totalHours: 10.5,
+        stdHours: 10.5,
+        otHours: 0.0,
+        isPublicHoliday: false,
+        activities: ["Excavation"],
+        slabLevel: "",
+        slabPour: "",
+        pilesCount: "",
+        comments: "Early arrival for excavation markup checking."
+      },
+      {
+        id: "r4",
+        username: "sarah_s",
+        projectName: "Uptown Wharf",
+        plotNumber: "UW-008",
+        startDate: "2026-05-30T08:30", // Saturday
+        endDate: "2026-05-30T17:30",
+        totalHours: 9.0,
+        stdHours: 6.0, // Sat standard: 8:30 - 2:30 = 6 hours
+        otHours: 3.0,
+        activities: ["Piles"],
+        slabLevel: "",
+        slabPour: "",
+        pilesCount: "4",
+        comments: "Pile integrity testing and recording."
+      }
+    ];
+
+    const DEFAULT_FINANCIALS = [
+      { username: "john_doe", month: "2026-05", status: "pending" },
+      { username: "sarah_s", month: "2026-05", status: "received" }
+    ];
+
+    // Load local database or seed default values
+    const db = {
+      getProjects: () => JSON.parse(localStorage.getItem("otify_projects")) || DEFAULT_PROJECTS,
+      setProjects: (data) => localStorage.setItem("otify_projects", JSON.stringify(data)),
+      
+      getUsers: () => JSON.parse(localStorage.getItem("otify_users")) || DEFAULT_USERS,
+      setUsers: (data) => localStorage.setItem("otify_users", JSON.stringify(data)),
+      
+      getRecords: () => JSON.parse(localStorage.getItem("otify_records")) || DEFAULT_RECORDS,
+      setRecords: (data) => localStorage.setItem("otify_records", JSON.stringify(data)),
+      
+      getFinancials: () => JSON.parse(localStorage.getItem("otify_financials")) || DEFAULT_FINANCIALS,
+      setFinancials: (data) => localStorage.setItem("otify_financials", JSON.stringify(data))
+    };
+
+    // Seeding storage if empty
+    if (!localStorage.getItem("otify_projects")) db.setProjects(DEFAULT_PROJECTS);
+    if (!localStorage.getItem("otify_users")) db.setUsers(DEFAULT_USERS);
+    if (!localStorage.getItem("otify_records")) db.setRecords(DEFAULT_RECORDS);
+    if (!localStorage.getItem("otify_financials")) db.setFinancials(DEFAULT_FINANCIALS);
+
+    // Active Session state
+    let currentSession = JSON.parse(localStorage.getItem("otify_session")) || null;
+
+    // ==========================================
+    // 2. Overtime Calculations Logic
+    // ==========================================
+
+    function calculateHours(startDateStr, endDateStr, isStartHoliday = false, isEndHoliday = false) {
+      const start = new Date(startDateStr);
+      const end = new Date(endDateStr);
+      if (isNaN(start.getTime()) || isNaN(end.getTime()) || end <= start) {
+        return { total: 0, std: 0, ot: 0 };
+      }
+      
+      const startDayStr = start.toDateString();
+      const endDayStr = end.toDateString();
+      
+      let totalHours = 0;
+      let stdHours = 0;
+      
+      // Loop calendar day by calendar day
+      let current = new Date(start);
+      while (current < end) {
+        const dayStart = new Date(current.getFullYear(), current.getMonth(), current.getDate(), 0, 0, 0);
+        const dayEnd = new Date(current.getFullYear(), current.getMonth(), current.getDate() + 1, 0, 0, 0);
+        
+        // Intersect the worked time segment with this calendar day
+        const segStart = new Date(Math.max(start.getTime(), dayStart.getTime()));
+        const segEnd = new Date(Math.min(end.getTime(), dayEnd.getTime()));
+        
+        if (segEnd > segStart) {
+          const segDuration = (segEnd - segStart) / (1000 * 60 * 60);
+          totalHours += segDuration;
+          
+          const dayOfWeek = segStart.getDay(); // 0 = Sunday, 1 = Monday, ..., 6 = Saturday
+          const currDayStr = segStart.toDateString();
+          
+          // Determine if this specific day segment is a holiday
+          let isHolidayForThisDay = false;
+          if (currDayStr === startDayStr && isStartHoliday) isHolidayForThisDay = true;
+          if (currDayStr === endDayStr && isEndHoliday) isHolidayForThisDay = true;
+          
+          if (isHolidayForThisDay || dayOfWeek === 0) {
+            // Full OT day (Sunday or holiday). No standard hours.
+          } else {
+            let stdStartHour = 8;
+            let stdStartMin = 30;
+            let stdEndHour = null;
+            let stdEndMin = 30;
+            
+            if (dayOfWeek >= 1 && dayOfWeek <= 5) {
+              // Mon-Fri: 8:30 AM - 6:30 PM (18.5)
+              stdEndHour = 18.5;
+            } else if (dayOfWeek === 6) {
+              // Saturday: 8:30 AM - 2:30 PM (14.5)
+              stdEndHour = 14.5;
+            }
+            
+            if (stdEndHour !== null) {
+              // Standard hours window on this specific day
+              const stdStart = new Date(segStart.getFullYear(), segStart.getMonth(), segStart.getDate(), stdStartHour, stdStartMin, 0);
+              const stdEnd = new Date(segStart.getFullYear(), segStart.getMonth(), segStart.getDate(), Math.floor(stdEndHour), (stdEndHour % 1) * 60, 0);
+              
+              // Intersection of segment with standard hours window
+              const stdOverlapStart = new Date(Math.max(segStart.getTime(), stdStart.getTime()));
+              const stdOverlapEnd = new Date(Math.min(segEnd.getTime(), stdEnd.getTime()));
+              
+              if (stdOverlapEnd > stdOverlapStart) {
+                const stdOverlapDuration = (stdOverlapEnd - stdOverlapStart) / (1000 * 60 * 60);
+                stdHours += stdOverlapDuration;
+              }
+            }
+          }
+        }
+        
+        current = dayEnd; // advance to next day
+      }
+      
+      const otHours = Math.max(0, totalHours - stdHours);
+      return {
+        total: Math.round(totalHours * 100) / 100,
+        std: Math.round(stdHours * 100) / 100,
+        ot: Math.round(otHours * 100) / 100
+      };
+    }
+
+    function checkOverlapWithStandardHours(startDateStr, endDateStr, isStartHoliday = false, isEndHoliday = false) {
+      const start = new Date(startDateStr);
+      const end = new Date(endDateStr);
+      if (isNaN(start.getTime()) || isNaN(end.getTime()) || end <= start) {
+        return { hasOverlap: false, message: "" };
+      }
+      
+      const startDayStr = start.toDateString();
+      const endDayStr = end.toDateString();
+      
+      let current = new Date(start);
+      while (current < end) {
+        const dayStart = new Date(current.getFullYear(), current.getMonth(), current.getDate(), 0, 0, 0);
+        const dayEnd = new Date(current.getFullYear(), current.getMonth(), current.getDate() + 1, 0, 0, 0);
+        
+        const segStart = new Date(Math.max(start.getTime(), dayStart.getTime()));
+        const segEnd = new Date(Math.min(end.getTime(), dayEnd.getTime()));
+        
+        if (segEnd > segStart) {
+          const dayOfWeek = segStart.getDay(); // 0 = Sunday, 1 = Monday, ..., 6 = Saturday
+          const currDayStr = segStart.toDateString();
+          
+          let isHolidayForThisDay = false;
+          if (currDayStr === startDayStr && isStartHoliday) isHolidayForThisDay = true;
+          if (currDayStr === endDayStr && isEndHoliday) isHolidayForThisDay = true;
+          
+          if (isHolidayForThisDay || dayOfWeek === 0) {
+            // Sunday / Holiday has no standard hours
+          } else {
+            let stdStartHour = 8;
+            let stdStartMin = 30;
+            let stdEndHour = null;
+            let stdEndMin = 30;
+            let hoursLabel = "";
+            
+            if (dayOfWeek >= 1 && dayOfWeek <= 5) {
+              stdEndHour = 18;
+              hoursLabel = "8:30 AM - 6:30 PM";
+            } else if (dayOfWeek === 6) {
+              stdEndHour = 14;
+              hoursLabel = "8:30 AM - 2:30 PM";
+            }
+            
+            if (stdEndHour !== null) {
+              const stdStart = new Date(segStart.getFullYear(), segStart.getMonth(), segStart.getDate(), stdStartHour, stdStartMin, 0);
+              const stdEnd = new Date(segStart.getFullYear(), segStart.getMonth(), segStart.getDate(), stdEndHour, stdEndMin, 0);
+              
+              const overlapStart = Math.max(segStart.getTime(), stdStart.getTime());
+              const overlapEnd = Math.min(segEnd.getTime(), stdEnd.getTime());
+              
+              if (overlapEnd > overlapStart) {
+                return {
+                  hasOverlap: true,
+                  message: `${segStart.toLocaleDateString('en-US', {weekday: 'short'})} ${hoursLabel}`
+                };
+              }
+            }
+          }
+        }
+        current = dayEnd;
+      }
+      
+      return { hasOverlap: false, message: "" };
+    }
+
+    // ==========================================
+    // 3. UI Navigation & Helpers
+    // ==========================================
+
+    function showToast(message, type = "success") {
+      const toast = document.getElementById("toast");
+      const toastMsg = document.getElementById("toast-message");
+      const toastIcon = document.getElementById("toast-icon");
+      
+      toastMsg.textContent = message;
+      toast.className = `notification-toast active ${type}`;
+      
+      let iconName = "info";
+      if (type === "success") iconName = "check-circle";
+      if (type === "error") iconName = "alert-circle";
+      
+      toastIcon.setAttribute("data-lucide", iconName);
+      lucide.createIcons();
+      
+      setTimeout(() => {
+        toast.classList.remove("active");
+      }, 3000);
+    }
+
+    function showView(viewId) {
+      document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
+      document.querySelectorAll(".nav-item").forEach(n => n.classList.remove("active"));
+      
+      const viewEl = document.getElementById(`view-${viewId}`);
+      if (viewEl) viewEl.classList.add("active");
+      
+      const tabEl = document.getElementById(`tab-${viewId}`);
+      if (tabEl) tabEl.classList.add("active");
+      
+      if (viewId === "eng-dashboard") renderEngineerDashboard();
+      if (viewId === "eng-log-ot") prepareOtForm();
+      if (viewId === "eng-financials") renderEngineerFinancials();
+      if (viewId === "admin-dashboard") renderAdminDashboard();
+      if (viewId === "admin-projects") renderAdminProjects();
+      if (viewId === "admin-engineers") renderAdminEngineers();
+    }
+
+    function updateAppLayout() {
+      const loginView = document.getElementById("view-login");
+      const appWorkspace = document.getElementById("app-workspace");
+      
+      if (currentSession) {
+        loginView.classList.remove("active");
+        appWorkspace.style.display = "flex";
+        
+        document.getElementById("user-display-name").textContent = currentSession.name;
+        const roleBadge = document.getElementById("user-role-badge");
+        
+        if (currentSession.role === "admin") {
+          roleBadge.textContent = "Admin";
+          roleBadge.className = "admin-badge";
+          
+          document.querySelectorAll(".eng-tab").forEach(t => t.style.display = "none");
+          document.querySelectorAll(".admin-tab").forEach(t => t.style.display = "flex");
+          
+          showView("admin-dashboard");
+        } else {
+          roleBadge.textContent = "Engineer";
+          roleBadge.className = "user-badge";
+          
+          document.querySelectorAll(".eng-tab").forEach(t => t.style.display = "flex");
+          document.querySelectorAll(".admin-tab").forEach(t => t.style.display = "none");
+          
+          showView("eng-dashboard");
+        }
+      } else {
+        loginView.classList.add("active");
+        appWorkspace.style.display = "none";
+        localStorage.removeItem("otify_session");
+      }
+      lucide.createIcons();
+    }
+
+    function formatReadableDate(dateTimeStr) {
+      const d = new Date(dateTimeStr);
+      return d.toLocaleDateString("en-US", { weekday: 'short', year: 'numeric', month: 'short', day: 'numeric' });
+    }
+
+    function formatReadableTime(dateTimeStr) {
+      const d = new Date(dateTimeStr);
+      return d.toLocaleTimeString("en-US", { hour: '2-digit', minute: '2-digit' });
+    }
+
+    // ==========================================
+    // 4. Authentication Views
+    // ==========================================
+
+    document.getElementById("login-form").addEventListener("submit", function(e) {
+      e.preventDefault();
+      const usernameInput = document.getElementById("login-username").value.trim().toLowerCase();
+      const passwordInput = document.getElementById("login-password").value;
+      
+      const users = db.getUsers();
+      const user = users.find(u => u.username === usernameInput && u.password === passwordInput);
+      
+      if (user) {
+        currentSession = user;
+        localStorage.setItem("otify_session", JSON.stringify(user));
+        showToast(`Welcome back, ${user.name}!`);
+        updateAppLayout();
+        document.getElementById("login-form").reset();
+      } else {
+        showToast("Invalid username or password", "error");
+      }
+    });
+
+    document.getElementById("btn-logout").addEventListener("click", function() {
+      currentSession = null;
+      localStorage.removeItem("otify_session");
+      showToast("Logged out successfully");
+      updateAppLayout();
+    });
+
+    // ==========================================
+    // 5. Engineer View Logics
+    // ==========================================
+
+    function prepareOtForm() {
+      const otProjectSelect = document.getElementById("ot-project");
+      otProjectSelect.innerHTML = "";
+      
+      const projects = db.getProjects();
+      
+      projects.forEach((proj, idx) => {
+        const opt = document.createElement("option");
+        opt.value = proj.name;
+        opt.dataset.plot = proj.plotNumber;
+        opt.textContent = `${proj.name} (${proj.plotNumber})`;
+        if (idx === 0) {
+          document.getElementById("ot-plot").value = proj.plotNumber;
+        }
+        otProjectSelect.appendChild(opt);
+      });
+      
+      const now = new Date();
+      now.setMinutes(now.getMinutes() >= 30 ? 30 : 0);
+      const nowStr = now.toISOString().slice(0, 16);
+      
+      const later = new Date(now.getTime() + 2 * 60 * 60 * 1000);
+      const laterStr = later.toISOString().slice(0, 16);
+      
+      document.getElementById("ot-start-date").value = nowStr;
+      document.getElementById("ot-end-date").value = laterStr;
+      
+      document.getElementById("ot-comments").value = "";
+      document.getElementById("ot-holiday-start").checked = false;
+      document.getElementById("ot-holiday-end").checked = false;
+      document.getElementById("act-slab").checked = false;
+      document.getElementById("act-piles").checked = false;
+      document.getElementById("act-excavation").checked = false;
+      document.getElementById("act-concreting").checked = false;
+      document.getElementById("slab-level").value = "";
+      document.getElementById("slab-pour").value = "";
+      document.getElementById("piles-count").value = "";
+      
+      toggleConditionalFields();
+      triggerCalculationPreview();
+    }
+
+    document.getElementById("ot-project").addEventListener("change", function(e) {
+      const selectedOpt = e.target.options[e.target.selectedIndex];
+      document.getElementById("ot-plot").value = selectedOpt.dataset.plot;
+    });
+
+    function toggleConditionalFields() {
+      const slabCheck = document.getElementById("act-slab").checked;
+      const pilesCheck = document.getElementById("act-piles").checked;
+      
+      const slabFields = document.getElementById("slab-details");
+      const pilesFields = document.getElementById("piles-details");
+      
+      if (slabCheck) slabFields.classList.add("active");
+      else slabFields.classList.remove("active");
+      
+      if (pilesCheck) pilesFields.classList.add("active");
+      else pilesFields.classList.remove("active");
+    }
+
+    document.getElementById("act-slab").addEventListener("change", toggleConditionalFields);
+    document.getElementById("act-piles").addEventListener("change", toggleConditionalFields);
+
+    function triggerCalculationPreview() {
+      const startVal = document.getElementById("ot-start-date").value;
+      const endVal = document.getElementById("ot-end-date").value;
+      const isStartHoliday = document.getElementById("ot-holiday-start").checked;
+      const isEndHoliday = document.getElementById("ot-holiday-end").checked;
+      
+      const metrics = calculateHours(startVal, endVal, isStartHoliday, isEndHoliday);
+      const overlap = checkOverlapWithStandardHours(startVal, endVal, isStartHoliday, isEndHoliday);
+      
+      document.getElementById("preview-total-time").textContent = `${metrics.total.toFixed(2)} hrs`;
+      document.getElementById("preview-std-time").textContent = `${metrics.std.toFixed(2)} hrs`;
+      document.getElementById("preview-ot-time").textContent = `${metrics.ot.toFixed(2)} hrs`;
+      
+      const previewDiv = document.getElementById("ot-calc-preview");
+      const existingWarning = document.getElementById("preview-warning-row");
+      if (existingWarning) existingWarning.remove();
+      
+      if (overlap.hasOverlap) {
+        previewDiv.style.borderColor = "var(--danger)";
+        previewDiv.style.background = "var(--danger-glow)";
+        
+        const warningRow = document.createElement("div");
+        warningRow.id = "preview-warning-row";
+        warningRow.style.color = "var(--danger)";
+        warningRow.style.fontWeight = "600";
+        warningRow.style.fontSize = "11px";
+        warningRow.style.marginTop = "6px";
+        warningRow.style.borderTop = "1px dashed rgba(239, 68, 68, 0.3)";
+        warningRow.style.paddingTop = "6px";
+        warningRow.innerHTML = `<span style="display:flex; align-items:center; gap:4px;"><i data-lucide="alert-triangle" style="width:12px; height:12px;"></i> Invalid entry: overlaps standard shift (${overlap.message})</span>`;
+        previewDiv.appendChild(warningRow);
+        lucide.createIcons();
+      } else {
+        previewDiv.style.borderColor = "rgba(99, 102, 241, 0.2)";
+        previewDiv.style.background = "rgba(99, 102, 241, 0.05)";
+      }
+    }
+    
+    document.getElementById("ot-start-date").addEventListener("input", triggerCalculationPreview);
+    document.getElementById("ot-end-date").addEventListener("input", triggerCalculationPreview);
+    document.getElementById("ot-holiday-start").addEventListener("change", triggerCalculationPreview);
+    document.getElementById("ot-holiday-end").addEventListener("change", triggerCalculationPreview);
+
+    document.getElementById("ot-log-form").addEventListener("submit", function(e) {
+      e.preventDefault();
+      
+      const projectName = document.getElementById("ot-project").value;
+      const plotNumber = document.getElementById("ot-plot").value;
+      const startDate = document.getElementById("ot-start-date").value;
+      const endDate = document.getElementById("ot-end-date").value;
+      const isStartHoliday = document.getElementById("ot-holiday-start").checked;
+      const isEndHoliday = document.getElementById("ot-holiday-end").checked;
+      const comments = document.getElementById("ot-comments").value;
+      
+      const overlap = checkOverlapWithStandardHours(startDate, endDate, isStartHoliday, isEndHoliday);
+      if (overlap.hasOverlap) {
+        showToast(`Invalid Entry: Overtime logs cannot overlap standard hours (${overlap.message})`, "error");
+        return;
+      }
+      
+      const metrics = calculateHours(startDate, endDate, isStartHoliday, isEndHoliday);
+      
+      if (metrics.total <= 0) {
+        showToast("Invalid start and end times", "error");
+        return;
+      }
+      
+      if (metrics.ot <= 0) {
+        showToast("Invalid Entry: Shift yields 0 overtime hours. Recheck your timing.", "error");
+        return;
+      }
+      
+      const activities = [];
+      if (document.getElementById("act-slab").checked) activities.push("Slab");
+      if (document.getElementById("act-piles").checked) activities.push("Piles");
+      if (document.getElementById("act-excavation").checked) activities.push("Excavation");
+      if (document.getElementById("act-concreting").checked) activities.push("Concreting");
+      
+      const slabLevel = document.getElementById("slab-level").value.trim();
+      const slabPour = document.getElementById("slab-pour").value.trim();
+      const pilesCount = document.getElementById("piles-count").value;
+      
+      const newRecord = {
+        id: "r_" + Date.now(),
+        username: currentSession.username,
+        projectName,
+        plotNumber,
+        startDate,
+        endDate,
+        isStartHoliday,
+        isEndHoliday,
+        totalHours: metrics.total,
+        stdHours: metrics.std,
+        otHours: metrics.ot,
+        activities,
+        slabLevel,
+        slabPour,
+        pilesCount,
+        comments
+      };
+      
+      const records = db.getRecords();
+      records.unshift(newRecord);
+      db.setRecords(records);
+      
+      showToast("Overtime record saved successfully!");
+      showView("eng-dashboard");
+    });
+
+    function renderEngineerDashboard() {
+      const recordsList = document.getElementById("eng-records-list");
+      recordsList.innerHTML = "";
+      
+      const records = db.getRecords().filter(r => r.username === currentSession.username);
+      const now = new Date();
+      const thisMonthStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+      
+      const monthNames = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+      document.getElementById("eng-ot-month-label").textContent = `${monthNames[now.getMonth()]} ${now.getFullYear()}`;
+      
+      let monthlyOtHours = 0;
+      records.forEach(r => {
+        if (r.startDate.slice(0, 7) === thisMonthStr) {
+          monthlyOtHours += r.otHours;
+        }
+      });
+      
+      document.getElementById("eng-total-ot-hours").textContent = `${monthlyOtHours.toFixed(1)} hrs`;
+      
+      const users = db.getUsers();
+      const me = users.find(u => u.username === currentSession.username);
+      const myRate = me.hourlyRate || 0.00;
+      document.getElementById("eng-hourly-rate-display").textContent = `$${myRate.toFixed(2)}`;
+      
+      if (records.length === 0) {
+        recordsList.innerHTML = `
+          <div class="empty-state">
+            <i data-lucide="history"></i>
+            <p>No overtime logs found.</p>
+          </div>
+        `;
+        lucide.createIcons();
+        return;
+      }
+      
+      records.forEach(rec => {
+        const card = document.createElement("div");
+        card.className = "record-card";
+        
+        let badges = rec.activities.map(a => `<span class="activity-badge">${a}</span>`).join("");
+        if (rec.isStartHoliday || rec.isPublicHoliday) {
+          badges += `<span class="activity-badge" style="background:rgba(239,68,68,0.1); color:#fca5a5; border-color:rgba(239,68,68,0.2)">
+            Start Holiday 🏛️
+          </span>`;
+        }
+        if (rec.isEndHoliday) {
+          badges += `<span class="activity-badge" style="background:rgba(239,68,68,0.1); color:#fca5a5; border-color:rgba(239,68,68,0.2)">
+            End Holiday 🏛️
+          </span>`;
+        }
+        if (rec.slabLevel || rec.slabPour) {
+          badges += `<span class="activity-badge" style="background:rgba(168,85,247,0.1); color:#d8b4fe; border-color:rgba(168,85,247,0.2)">
+            Slab Info: ${rec.slabLevel || '-'} / ${rec.slabPour || '-'}
+          </span>`;
+        }
+        if (rec.pilesCount) {
+          badges += `<span class="activity-badge" style="background:rgba(16,185,129,0.1); color:#a7f3d0; border-color:rgba(16,185,129,0.2)">
+            Piles Worked: ${rec.pilesCount}
+          </span>`;
+        }
+        
+        card.innerHTML = `
+          <div class="record-header">
+            <div>
+              <span class="record-project">${rec.projectName}</span>
+              <span class="record-plot">${rec.plotNumber}</span>
+            </div>
+            <span class="record-ot">${rec.otHours.toFixed(1)}h OT</span>
+          </div>
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <span class="record-date">${formatReadableDate(rec.startDate)}</span>
+            <span class="record-time">${formatReadableTime(rec.startDate)} - ${formatReadableTime(rec.endDate)} (${rec.totalHours.toFixed(1)} hrs)</span>
+          </div>
+          ${badges ? `<div class="record-activity-badges">${badges}</div>` : ''}
+          ${rec.comments ? `<div class="record-comments">${rec.comments}</div>` : ''}
+          
+          <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:8px;">
+            <button class="btn btn-whatsapp" onclick="openWhatsAppModal('${rec.id}')" style="padding: 6px 12px; font-size: 11px;">
+              <i data-lucide="message-square" style="width: 12px; height: 12px;"></i> Notify Contractor
+            </button>
+            <button class="btn btn-secondary" onclick="deleteRecord('${rec.id}')" style="padding: 6px 12px; font-size: 11px; color: var(--danger); border-color: rgba(239,68,68,0.2);">
+              <i data-lucide="trash-2" style="width: 12px; height: 12px;"></i> Delete
+            </button>
+          </div>
+        `;
+        recordsList.appendChild(card);
+      });
+      lucide.createIcons();
+    }
+
+    function deleteRecord(recordId) {
+      if (confirm("Are you sure you want to delete this overtime log?")) {
+        let records = db.getRecords();
+        records = records.filter(r => r.id !== recordId);
+        db.setRecords(records);
+        showToast("Record deleted");
+        renderEngineerDashboard();
+      }
+    }
+
+    function renderEngineerFinancials() {
+      const users = db.getUsers();
+      const me = users.find(u => u.username === currentSession.username);
+      const myRate = me.hourlyRate || 0.00;
+      
+      document.getElementById("eng-hourly-rate-sub").textContent = `Hourly rate: $${myRate.toFixed(2)} / hr`;
+      
+      const records = db.getRecords().filter(r => r.username === currentSession.username);
+      const financials = db.getFinancials();
+      
+      const monthlyOTMap = {};
+      records.forEach(r => {
+        const month = r.startDate.slice(0, 7);
+        monthlyOTMap[month] = (monthlyOTMap[month] || 0) + r.otHours;
+      });
+      
+      const months = Object.keys(monthlyOTMap).sort((a, b) => b.localeCompare(a));
+      const tableBody = document.getElementById("eng-financials-table-body");
+      tableBody.innerHTML = "";
+      
+      let totalPendingAmount = 0;
+      
+      if (months.length === 0) {
+        tableBody.innerHTML = `
+          <tr>
+            <td colspan="4" style="text-align: center; color: var(--text-muted); padding: 20px;">
+              No records logged to compute earnings.
+            </td>
+          </tr>
+        `;
+        document.getElementById("eng-pending-amount").textContent = "$0.00";
+        return;
+      }
+      
+      months.forEach(month => {
+        const hours = monthlyOTMap[month];
+        const amount = hours * myRate;
+        
+        let fStatus = financials.find(f => f.username === currentSession.username && f.month === month);
+        if (!fStatus) {
+          fStatus = { username: currentSession.username, month, status: "pending" };
+          financials.push(fStatus);
+          db.setFinancials(financials);
+        }
+        
+        if (fStatus.status === "pending") {
+          totalPendingAmount += amount;
+        }
+        
+        const row = document.createElement("tr");
+        const [year, m] = month.split("-");
+        const dDate = new Date(year, parseInt(m) - 1, 1);
+        const monthTitle = dDate.toLocaleDateString("en-US", { month: 'long', year: 'numeric' });
+        
+        row.innerHTML = `
+          <td style="font-weight: 500;">${monthTitle}</td>
+          <td>${hours.toFixed(1)} hrs</td>
+          <td style="font-weight: 600;">$${amount.toFixed(2)}</td>
+          <td>
+            <select class="status-select" onchange="updatePaymentStatus('${month}', this.value)">
+              <option value="pending" ${fStatus.status === 'pending' ? 'selected' : ''}>Pending</option>
+              <option value="received" ${fStatus.status === 'received' ? 'selected' : ''}>Received</option>
+            </select>
+          </td>
+        `;
+        tableBody.appendChild(row);
+      });
+      
+      document.getElementById("eng-pending-amount").textContent = `$${totalPendingAmount.toFixed(2)}`;
+    }
+
+    function updatePaymentStatus(month, newStatus) {
+      const financials = db.getFinancials();
+      const fIndex = financials.findIndex(f => f.username === currentSession.username && f.month === month);
+      
+      if (fIndex !== -1) {
+        financials[fIndex].status = newStatus;
+      } else {
+        financials.push({ username: currentSession.username, month, status: newStatus });
+      }
+      
+      db.setFinancials(financials);
+      showToast(`Payment status updated for ${month}`);
+      renderEngineerFinancials();
+    }
+
+    // ==========================================
+    // 6. WhatsApp Integration
+    // ==========================================
+
+    let activeWaRecordId = null;
+
+    function openWhatsAppModal(recordId) {
+      activeWaRecordId = recordId;
+      const record = db.getRecords().find(r => r.id === recordId);
+      if (!record) return;
+      
+      const projects = db.getProjects();
+      const proj = projects.find(p => p.name === record.projectName);
+      
+      const contractorSelect = document.getElementById("wa-contractor-select");
+      contractorSelect.innerHTML = "";
+      
+      if (!proj || !proj.contractors || proj.contractors.length === 0) {
+        const opt = document.createElement("option");
+        opt.value = "";
+        opt.textContent = "No contractor assigned (Contact Admin)";
+        contractorSelect.appendChild(opt);
+        document.getElementById("btn-send-whatsapp-confirm").disabled = true;
+      } else {
+        proj.contractors.forEach(c => {
+          const opt = document.createElement("option");
+          opt.value = c.phone;
+          opt.textContent = `${c.name} (${c.phone})`;
+          contractorSelect.appendChild(opt);
+        });
+        document.getElementById("btn-send-whatsapp-confirm").disabled = false;
+      }
+      
+      const dateStr = formatReadableDate(record.startDate);
+      const startTime = formatReadableTime(record.startDate);
+      const endTime = formatReadableTime(record.endDate);
+      
+      let holidayLabel = "";
+      if (record.isStartHoliday || record.isPublicHoliday) holidayLabel += " (Start Holiday)";
+      if (record.isEndHoliday) holidayLabel += " (End Holiday)";
+      
+      const activitiesStr = record.activities.join(", ") || "Engineering Supervision";
+      let detailStr = "";
+      if (record.slabLevel || record.slabPour) {
+        detailStr += `\n*Slab Detail:* Level ${record.slabLevel || "-"}, Pour ${record.slabPour || "-"}`;
+      }
+      if (record.pilesCount) {
+        detailStr += `\n*Piles Count:* ${record.pilesCount} worked`;
+      }
+      
+      const message = `*OTify Overtime Alert* 🔔
+*Engineer:* ${currentSession.name}
+*Project:* ${record.projectName} (Plot #${record.plotNumber})
+*Date:* ${dateStr}${holidayLabel}
+*Time:* ${startTime} - ${endTime} (${record.otHours.toFixed(1)} hrs Overtime)
+*Activities:* ${activitiesStr}${detailStr}
+*Comments:* ${record.comments || "Completed successfully."}`;
+      
+      document.getElementById("wa-msg-preview").textContent = message;
+      document.getElementById("modal-whatsapp").classList.add("active");
+      lucide.createIcons();
+    }
+
+    document.getElementById("btn-send-whatsapp-confirm").addEventListener("click", function() {
+      const phone = document.getElementById("wa-contractor-select").value;
+      const message = document.getElementById("wa-msg-preview").textContent;
+      
+      if (!phone) {
+        showToast("Please choose a valid contractor phone", "error");
+        return;
+      }
+      
+      const cleanPhone = phone.replace(/\+/g, '').replace(/\s/g, '');
+      const url = `https://api.whatsapp.com/send?phone=${cleanPhone}&text=${encodeURIComponent(message)}`;
+      window.open(url, "_blank");
+      
+      document.getElementById("modal-whatsapp").classList.remove("active");
+      showToast("Redirected to WhatsApp");
+    });
+
+    // ==========================================
+    // 7. Admin View Logics
+    // ==========================================
+
+    function renderAdminDashboard() {
+      const filterMonthInput = document.getElementById("admin-filter-month");
+      if (!filterMonthInput.value) {
+        const now = new Date();
+        filterMonthInput.value = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+      }
+      
+      const activeMonth = filterMonthInput.value;
+      const records = db.getRecords();
+      const users = db.getUsers();
+      
+      const monthRecords = records.filter(r => r.startDate.slice(0, 7) === activeMonth);
+      
+      let totalHours = 0;
+      let totalOtHours = 0;
+      
+      monthRecords.forEach(r => {
+        totalHours += r.totalHours;
+        totalOtHours += r.otHours;
+      });
+      
+      document.getElementById("admin-total-hours").textContent = `${totalHours.toFixed(1)} hrs`;
+      document.getElementById("admin-total-ot-hours").textContent = `${totalOtHours.toFixed(1)} hrs`;
+      
+      const recordsList = document.getElementById("admin-records-list");
+      recordsList.innerHTML = "";
+      
+      if (monthRecords.length === 0) {
+        recordsList.innerHTML = `
+          <div class="empty-state">
+            <i data-lucide="clipboard-list"></i>
+            <p>No overtime records logged for this month.</p>
+          </div>
+        `;
+        lucide.createIcons();
+        return;
+      }
+      
+      monthRecords.forEach(rec => {
+        const card = document.createElement("div");
+        card.className = "record-card";
+        
+        const engUser = users.find(u => u.username === rec.username);
+        const engName = engUser ? engUser.name : rec.username;
+        
+        let badges = rec.activities.map(a => `<span class="activity-badge">${a}</span>`).join("");
+        if (rec.isStartHoliday || rec.isPublicHoliday) {
+          badges += `<span class="activity-badge" style="background:rgba(239,68,68,0.1); color:#fca5a5; border-color:rgba(239,68,68,0.2)">
+            Start Holiday 🏛️
+          </span>`;
+        }
+        if (rec.isEndHoliday) {
+          badges += `<span class="activity-badge" style="background:rgba(239,68,68,0.1); color:#fca5a5; border-color:rgba(239,68,68,0.2)">
+            End Holiday 🏛️
+          </span>`;
+        }
+        if (rec.slabLevel || rec.slabPour) {
+          badges += `<span class="activity-badge" style="background:rgba(168,85,247,0.1); color:#d8b4fe; border-color:rgba(168,85,247,0.2)">
+            Slab: ${rec.slabLevel || '-'} / ${rec.slabPour || '-'}
+          </span>`;
+        }
+        if (rec.pilesCount) {
+          badges += `<span class="activity-badge" style="background:rgba(16,185,129,0.1); color:#a7f3d0; border-color:rgba(16,185,129,0.2)">
+            Piles: ${rec.pilesCount}
+          </span>`;
+        }
+        
+        card.innerHTML = `
+          <div class="record-header">
+            <div>
+              <span class="record-project" style="color: var(--primary); font-size:13px; font-weight:700;">${engName}</span>
+              <div style="font-weight: 600; margin-top:2px;">
+                <span>${rec.projectName}</span>
+                <span class="record-plot">${rec.plotNumber}</span>
+              </div>
+            </div>
+            <span class="record-ot">${rec.otHours.toFixed(1)}h OT</span>
+          </div>
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <span class="record-date">${formatReadableDate(rec.startDate)}</span>
+            <span class="record-time">${formatReadableTime(rec.startDate)} - ${formatReadableTime(rec.endDate)} (${rec.totalHours.toFixed(1)}h total)</span>
+          </div>
+          ${badges ? `<div class="record-activity-badges">${badges}</div>` : ''}
+          ${rec.comments ? `<div class="record-comments">${rec.comments}</div>` : ''}
+          
+          <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:8px;">
+            <button class="btn btn-secondary" onclick="deleteRecordAdmin('${rec.id}')" style="padding: 4px 8px; font-size: 11px; color: var(--danger); border-color: rgba(239,68,68,0.2);">
+              <i data-lucide="trash-2" style="width: 10px; height: 10px;"></i> Remove Record
+            </button>
+          </div>
+        `;
+        recordsList.appendChild(card);
+      });
+      lucide.createIcons();
+    }
+
+    document.getElementById("admin-filter-month").addEventListener("change", renderAdminDashboard);
+
+    function deleteRecordAdmin(recordId) {
+      if (confirm("Are you sure you want to delete this record from the system?")) {
+        let records = db.getRecords();
+        records = records.filter(r => r.id !== recordId);
+        db.setRecords(records);
+        showToast("Record removed");
+        renderAdminDashboard();
+      }
+    }
+
+    function renderAdminProjects() {
+      const pList = document.getElementById("admin-projects-list");
+      pList.innerHTML = "";
+      
+      const projects = db.getProjects();
+      
+      if (projects.length === 0) {
+        pList.innerHTML = `
+          <div class="empty-state">
+            <i data-lucide="folder-open"></i>
+            <p>No projects registered. Click "Add Project" to add one.</p>
+          </div>
+        `;
+        lucide.createIcons();
+        return;
+      }
+      
+      projects.forEach(proj => {
+        const div = document.createElement("div");
+        div.className = "list-item";
+        
+        let contractorHtml = "";
+        if (proj.contractors && proj.contractors.length > 0) {
+          contractorHtml = proj.contractors.map(c => `
+            <div style="font-size: 11px; margin-top: 4px; display:flex; align-items:center; gap:6px;">
+              <span style="color:var(--text-secondary); font-weight:600;">${c.name}</span>
+              <span style="color:var(--text-muted); font-family:monospace;">(${c.phone})</span>
+            </div>
+          `).join("");
+        } else {
+          contractorHtml = `<div style="color: var(--danger); font-size: 11px;">No contractor assigned</div>`;
+        }
+        
+        div.innerHTML = `
+          <div style="flex: 1;">
+            <div style="display:flex; align-items:center; gap:8px;">
+              <span class="list-item-title">${proj.name}</span>
+              <span class="record-plot">${proj.plotNumber}</span>
+            </div>
+            <div style="margin-top: 6px; border-top: 1px dashed rgba(255,255,255,0.05); padding-top: 6px;">
+              <div style="font-size:10px; text-transform:uppercase; font-weight:600; color:var(--text-muted);">Contractors:</div>
+              ${contractorHtml}
+            </div>
+          </div>
+          <div>
+            <button class="btn btn-secondary btn-icon" onclick="deleteProject('${proj.id}')" style="color:var(--danger); border-color:rgba(239,68,68,0.2);">
+              <i data-lucide="trash-2" style="width: 14px; height: 14px;"></i>
+            </button>
+          </div>
+        `;
+        pList.appendChild(div);
+      });
+      lucide.createIcons();
+    }
+
+    function deleteProject(projId) {
+      if (confirm("Are you sure you want to delete this project?")) {
+        let projects = db.getProjects();
+        projects = projects.filter(p => p.id !== projId);
+        db.setProjects(projects);
+        showToast("Project deleted");
+        renderAdminProjects();
+      }
+    }
+
+    function renderAdminEngineers() {
+      const eList = document.getElementById("admin-engineers-list");
+      eList.innerHTML = "";
+      
+      const users = db.getUsers().filter(u => u.role === "engineer");
+      
+      if (users.length === 0) {
+        eList.innerHTML = `
+          <div class="empty-state">
+            <i data-lucide="users"></i>
+            <p>No staff engineers added yet.</p>
+          </div>
+        `;
+        lucide.createIcons();
+        return;
+      }
+      
+      users.forEach(user => {
+        const div = document.createElement("div");
+        div.className = "list-item";
+        
+        div.innerHTML = `
+          <div style="flex: 1;">
+            <span class="list-item-title">${user.name}</span>
+            <div class="list-item-sub">Username: <code>${user.username}</code></div>
+          </div>
+          <div style="display: flex; align-items: center; gap: 10px;">
+            <div style="display: flex; align-items: center; gap: 6px;">
+              <label style="margin: 0; font-size:10px;">Rate:</label>
+              <input type="number" value="${user.hourlyRate}" min="0" step="0.5" 
+                     style="width: 70px; padding: 6px 8px; font-size: 13px;"
+                     onchange="updateEngineerRate('${user.username}', this.value)">
+            </div>
+            <button class="btn btn-secondary btn-icon" onclick="deleteEngineer('${user.username}')" style="color:var(--danger); border-color:rgba(239,68,68,0.2);">
+              <i data-lucide="trash-2" style="width: 14px; height: 14px;"></i>
+            </button>
+          </div>
+        `;
+        eList.appendChild(div);
+      });
+      lucide.createIcons();
+    }
+
+    function updateEngineerRate(username, newRate) {
+      const users = db.getUsers();
+      const uIdx = users.findIndex(u => u.username === username);
+      if (uIdx !== -1) {
+        users[uIdx].hourlyRate = parseFloat(newRate) || 0.00;
+        db.setUsers(users);
+        showToast(`Hourly rate updated for ${users[uIdx].name}`);
+      }
+    }
+
+    function deleteEngineer(username) {
+      if (confirm("Are you sure you want to remove this engineer?")) {
+        let users = db.getUsers();
+        users = users.filter(u => u.username !== username);
+        db.setUsers(users);
+        showToast("Engineer deleted");
+        renderAdminEngineers();
+      }
+    }
+
+    // ==========================================
+    // 8. Excel Export via SheetJS
+    // ==========================================
+
+    document.getElementById("btn-export-excel").addEventListener("click", function() {
+      const filterMonthVal = document.getElementById("admin-filter-month").value;
+      if (!filterMonthVal) return;
+      
+      const records = db.getRecords();
+      const users = db.getUsers();
+      
+      const monthRecords = records.filter(r => r.startDate.slice(0, 7) === filterMonthVal);
+      
+      if (monthRecords.length === 0) {
+        showToast("No records available to export for this month", "error");
+        return;
+      }
+      
+      const excelData = monthRecords.map(r => {
+        const engUser = users.find(u => u.username === r.username);
+        const engName = engUser ? engUser.name : r.username;
+        
+        return {
+          "Engineer Name": engName,
+          "Project Name": r.projectName,
+          "Plot Number": r.plotNumber,
+          "Date": r.startDate.slice(0, 10),
+          "Start Time": formatReadableTime(r.startDate),
+          "End Time": formatReadableTime(r.endDate),
+          "Start Day Holiday": (r.isStartHoliday || r.isPublicHoliday) ? "Yes" : "No",
+          "End Day Holiday": r.isEndHoliday ? "Yes" : "No",
+          "Total Shift Hours": r.totalHours,
+          "Overtime Hours": r.otHours,
+          "Activities": r.activities.join(", "),
+          "Slab Level": r.slabLevel || "-",
+          "Slab Pour": r.slabPour || "-",
+          "Piles Count": r.pilesCount || "-",
+          "Comments": r.comments || ""
+        };
+      });
+      
+      const worksheet = XLSX.utils.json_to_sheet(excelData);
+      const workbook = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(workbook, worksheet, "Overtime Logs");
+      
+      const filename = `OTify_Overtime_Logs_${filterMonthVal}.xlsx`;
+      XLSX.writeFile(workbook, filename);
+      showToast(`Excel downloaded: ${filename}`);
+    });
+
+    // ==========================================
+    // 9. Modals Open/Close Handlers
+    // ==========================================
+
+    document.querySelectorAll(".modal-close").forEach(btn => {
+      btn.addEventListener("click", function() {
+        document.querySelectorAll(".modal-overlay").forEach(m => m.classList.remove("active"));
+      });
+    });
+
+    document.getElementById("btn-add-project").addEventListener("click", function() {
+      document.getElementById("modal-add-project").classList.add("active");
+    });
+
+    document.getElementById("project-form").addEventListener("submit", function(e) {
+      e.preventDefault();
+      
+      const name = document.getElementById("proj-name").value.trim();
+      const plotNumber = document.getElementById("proj-plot").value.trim();
+      
+      const contractors = [];
+      const c1Name = document.getElementById("contractor-1-name").value.trim();
+      const c1Phone = document.getElementById("contractor-1-phone").value.trim();
+      if (c1Name && c1Phone) contractors.push({ name: c1Name, phone: c1Phone });
+      
+      const c2Name = document.getElementById("contractor-2-name").value.trim();
+      const c2Phone = document.getElementById("contractor-2-phone").value.trim();
+      if (c2Name && c2Phone) contractors.push({ name: c2Name, phone: c2Phone });
+      
+      const projects = db.getProjects();
+      const newProj = { id: "p_" + Date.now(), name, plotNumber, contractors };
+      projects.push(newProj);
+      db.setProjects(projects);
+      
+      document.getElementById("modal-add-project").classList.remove("active");
+      document.getElementById("project-form").reset();
+      showToast(`Project ${name} created`);
+      renderAdminProjects();
+    });
+
+    document.getElementById("btn-add-engineer").addEventListener("click", function() {
+      document.getElementById("modal-add-engineer").classList.add("active");
+    });
+
+    document.getElementById("engineer-form").addEventListener("submit", function(e) {
+      e.preventDefault();
+      
+      const name = document.getElementById("eng-name").value.trim();
+      const username = document.getElementById("eng-username").value.trim().toLowerCase();
+      const password = document.getElementById("eng-password").value;
+      const hourlyRate = parseFloat(document.getElementById("eng-rate").value) || 0.00;
+      
+      const users = db.getUsers();
+      if (users.some(u => u.username === username)) {
+        showToast("Username already exists", "error");
+        return;
+      }
+      
+      const newEng = { username, password, name, role: "engineer", hourlyRate };
+      users.push(newEng);
+      db.setUsers(users);
+      
+      document.getElementById("modal-add-engineer").classList.remove("active");
+      document.getElementById("engineer-form").reset();
+      showToast(`Engineer ${name} added successfully`);
+      renderAdminEngineers();
+    });
+
+    window.addEventListener("click", function(e) {
+      document.querySelectorAll(".modal-overlay").forEach(m => {
+        if (e.target === m) m.classList.remove("active");
+      });
+    });
+
+    // ==========================================
+    // 10. Start Application
+    // ==========================================
+    updateAppLayout();
+  </script>
+</body>
+</html>
